@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Hunter - Find Embedded PDFs</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for modern typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for the loader animation and font */
+        html {
+            font-family: 'Inter', sans-serif;
+        }
+        .loader {
+            border-top-color: #3b82f6; /* Blue-500 */
+            animation: spin 1.5s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        /* Style for breaking long URLs nicely */
+        .link-text {
+            word-break: break-all;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 dark:bg-gray-900 flex items-center justify-center min-h-screen p-4 transition-colors duration-300">
+
+    <div class="w-full max-w-2xl mx-auto">
+        <!-- Main Application Card -->
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-6 sm:p-8">
+                <!-- Header Section -->
+                <div class="flex flex-col sm:flex-row items-center justify-center text-center sm:text-left gap-4 mb-4">
+                    <div class="flex-shrink-0">
+                        <svg class="w-12 h-12 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m5.231 13.481L15 17.25m-4.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">PDF Hunter</h1>
+                        <p class="text-gray-600 dark:text-gray-400 mt-1">Enter a webpage URL to find all PDF links within it.</p>
+                    </div>
+                </div>
+                
+                <!-- Input Form -->
+                <div class="mt-8 space-y-4">
+                    <div class="relative">
+                        <svg class="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                          <path d="M12.232 4.232a2.5 2.5 0 0 1 3.536 0l1.225 1.226a2.5 2.5 0 0 1 0 3.536l-5.232 5.232a2.5 2.5 0 0 1-3.536 0l-1.225-1.226a2.5 2.5 0 0 1 0-3.536l5.232-5.232Z" />
+                          <path d="M-2.732 12.232a2.5 2.5 0 0 1 3.536 0l1.225 1.226a2.5 2.5 0 0 1 0 3.536l-5.232 5.232a2.5 2.5 0 0 1-3.536 0l-1.225-1.226a2.5 2.5 0 0 1 0-3.536l5.232-5.232Z" />
+                        </svg>
+                        <input type="url" id="pageUrl" class="w-full bg-gray-50 dark:bg-gray-700 border-2 border-gray-200 dark:border-gray-600 text-gray-900 dark:text-white rounded-lg pl-12 p-3.5 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-300" placeholder="https://example.com" required>
+                    </div>
+                    <button id="findBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 px-4 rounded-lg transition-transform transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-gray-800">
+                        Scan Page for PDFs
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Status and Results Area -->
+            <div id="status" class="px-6 sm:px-8 py-4 min-h-[60px]">
+                <!-- Status messages (e.g., loading, error, instructions) appear here -->
+            </div>
+
+            <div id="resultsContainer" class="hidden">
+                <div class="border-t border-gray-200 dark:border-gray-700 px-6 sm:px-8 py-5">
+                    <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Found Files</h2>
+                    <ul id="resultsList" class="space-y-4">
+                        <!-- Discovered PDF links will be injected here -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <p class="text-center text-sm text-gray-500 dark:text-gray-400 mt-4">PDF Hunter &copy; 2025</p>
+    </div>
+
+    <!-- PDF Viewer Modal -->
+    <div id="pdfViewerModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full h-full max-w-4xl max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center p-4 border-b dark:border-gray-700 flex-shrink-0">
+                <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 truncate" id="viewerTitle">PDF Viewer</h3>
+                <div class="flex items-center gap-4">
+                    <a id="downloadBtn" href="#" target="_blank" class="flex items-center gap-2 text-sm bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-3 rounded-lg transition-colors">
+                        <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z" /><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" /></svg>
+                        Download
+                    </a>
+                    <button id="closeViewerBtn" class="text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="flex-grow p-1 bg-gray-200 dark:bg-gray-900">
+                <iframe id="pdfFrame" class="w-full h-full border-0" src=""></iframe>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const findBtn = document.getElementById('findBtn');
+        const urlInput = document.getElementById('pageUrl');
+        const statusDiv = document.getElementById('status');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const resultsList = document.getElementById('resultsList');
+        
+        // Modal elements
+        const pdfViewerModal = document.getElementById('pdfViewerModal');
+        const closeViewerBtn = document.getElementById('closeViewerBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const pdfFrame = document.getElementById('pdfFrame');
+        const viewerTitle = document.getElementById('viewerTitle');
+
+        urlInput.addEventListener('keypress', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                findBtn.click();
+            }
+        });
+
+        findBtn.addEventListener('click', async () => {
+            const url = urlInput.value.trim();
+            if (!isValidUrl(url)) {
+                displayMessage('Please enter a valid URL, including https://', 'error');
+                return;
+            }
+
+            resultsContainer.classList.add('hidden');
+            resultsList.innerHTML = '';
+            showLoader('Connecting to the URL...');
+
+            try {
+                const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(url)}`;
+                const response = await fetch(proxyUrl);
+                if (!response.ok) throw new Error(`Server responded with status: ${response.status}`);
+                const html = await response.text();
+                
+                showLoader('Scanning page source for links...');
+                
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const base = new URL(url);
+                const foundPdfs = new Set();
+
+                doc.querySelectorAll('a[href$=".pdf"]').forEach(link => {
+                    const absoluteUrl = new URL(link.getAttribute('href'), base.href).href;
+                    foundPdfs.add(absoluteUrl);
+                });
+
+                doc.querySelectorAll('iframe[src*="drive.google.com/file"], a[href*="drive.google.com/file"]').forEach(link => {
+                    const src = link.getAttribute('src') || link.getAttribute('href');
+                    if (src) {
+                         const absoluteUrl = new URL(src, base.href).href;
+                         foundPdfs.add(absoluteUrl);
+                    }
+                });
+
+                displayResults(Array.from(foundPdfs));
+
+            } catch (error) {
+                console.error('Search Error:', error);
+                displayMessage(`Error: Could not fetch the page. It may be offline or blocking requests.`, 'error');
+            }
+        });
+
+        function isValidUrl(string) {
+            try {
+                new URL(string);
+                return string.startsWith('http:') || string.startsWith('https:');
+            } catch (_) { return false; }
+        }
+
+        function showLoader(message) {
+            statusDiv.innerHTML = `<div class="flex items-center justify-center text-gray-500 dark:text-gray-400 py-4"><div class="loader h-8 w-8 border-4 border-gray-200 dark:border-gray-600 rounded-full"></div><p class="ml-4 font-semibold">${message}</p></div>`;
+        }
+
+        function displayMessage(message, type = 'info') {
+            const colorClass = type === 'error' ? 'text-red-500' : 'text-gray-500 dark:text-gray-400';
+            statusDiv.innerHTML = `<p class="font-semibold text-center py-4 ${colorClass}">${message}</p>`;
+        }
+
+        function displayResults(urls) {
+            statusDiv.innerHTML = '';
+            if (urls.length === 0) {
+                displayMessage('No PDF or Google Drive links were found on the page.', 'info');
+                return;
+            }
+            
+            resultsContainer.classList.remove('hidden');
+            urls.forEach(url => {
+                const li = document.createElement('li');
+                li.className = 'p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg flex items-start gap-4';
+                const iconSvg = `<svg class="w-6 h-6 text-red-500 flex-shrink-0 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M5.25 12.25a.75.75 0 0 0 0 1.5h9.5a.75.75 0 0 0 0-1.5h-9.5Z" /><path fill-rule="evenodd" d="M3.5 3A1.5 1.5 0 0 0 2 4.5v11A1.5 1.5 0 0 0 3.5 17h13A1.5 1.5 0 0 0 18 15.5V8.663a1.5 1.5 0 0 0-.44-1.06L14.44 4.439A1.5 1.5 0 0 0 13.379 4H10.5A1.5 1.5 0 0 1 9 2.5V2a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0-.5.5v1A1.5 1.5 0 0 1 3.5 3Zm8.5 2.06L14.94 8H12V5.06Z" clip-rule="evenodd" /></svg>`;
+                li.innerHTML = `${iconSvg}<div class="flex-grow"><a href="${url}" class="pdf-link link-text font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">${url}</a></div>`;
+                resultsList.appendChild(li);
+            });
+        }
+        
+        function openViewer(url) {
+            viewerTitle.textContent = url;
+            downloadBtn.href = url;
+            
+            // For direct PDFs, browsers need a specific download attribute
+            if(url.endsWith('.pdf')) {
+                downloadBtn.setAttribute('download', url.split('/').pop());
+            } else {
+                downloadBtn.removeAttribute('download');
+            }
+
+            pdfFrame.src = url;
+            pdfViewerModal.classList.remove('hidden');
+        }
+
+        function closeViewer() {
+            pdfFrame.src = 'about:blank';
+            pdfViewerModal.classList.add('hidden');
+        }
+
+        resultsList.addEventListener('click', (event) => {
+            const link = event.target.closest('.pdf-link');
+            if (link) {
+                event.preventDefault();
+                const url = link.getAttribute('href');
+                
+                // If it's a viewable file (direct .pdf or GDrive preview), open in modal. 
+                // Otherwise, open in a new tab.
+                if (url.endsWith('.pdf') || url.includes('/preview')) {
+                    openViewer(url);
+                } else {
+                    window.open(url, '_blank');
+                }
+            }
+        });
+
+        closeViewerBtn.addEventListener('click', closeViewer);
+        pdfViewerModal.addEventListener('click', (event) => {
+            if (event.target === pdfViewerModal) closeViewer();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !pdfViewerModal.classList.contains('hidden')) closeViewer();
+        });
+    </script>
+</body>
+</html>
+
